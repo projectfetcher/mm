@@ -121,6 +121,20 @@ APP_PLATFORM_DOMAINS = [
 #  SAFE STRING HELPER
 # =============================================================================
 
+
+def application_markup(value):
+    from html import escape
+
+    value = str(value or "").strip()
+    if re.fullmatch(r"[\w.+%\-]+@[\w.\-]+\.[A-Za-z]{2,}", value):
+        target, label = f"mailto:{value}", "Email your application"
+    elif re.fullmatch(r"https?://[^\s/]+(?:/[^\s]*)?", value):
+        target, label = value, "Open the application page"
+    else:
+        return ""
+    return f'<p><strong>How to apply</strong><br><a href="{escape(target, quote=True)}">{label}</a></p>'
+
+
 def s(val) -> str:
     if val is None:
         return ""
@@ -1601,8 +1615,7 @@ def wp_post_job(record: dict, company_id: int) -> tuple:
     # Build post content
     content     = record.get("Job Description", "")
     application = record.get("Application", "")
-    if application:
-        content += f"\n\n<strong>How to Apply:</strong> {application}"
+    content += application_markup(application)
 
     payload = {
         "title":   record.get("Job Title", "Untitled"),
