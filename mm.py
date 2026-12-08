@@ -19,16 +19,6 @@ import language_tool_python
 
 # --- Internal bot auth header (added for Cloudflare Bot Fight Mode allowlist) ---
 INTERNAL_BOT_KEY = os.environ.get("INTERNAL_BOT_KEY", "")
-if INTERNAL_BOT_KEY:
-    _wp_host_hint = os.environ.get("WP_BASE_URL", "").split("//")[-1].split("/")[0]
-    _orig_session_request = requests.Session.request
-    def _internal_auth_patched_request(self, method, url, *args, **kwargs):
-        if not _wp_host_hint or _wp_host_hint in str(url):
-            headers = dict(kwargs.get("headers") or {})
-            headers.setdefault("X-Internal-Auth", INTERNAL_BOT_KEY)
-            kwargs["headers"] = headers
-        return _orig_session_request(self, method, url, *args, **kwargs)
-    requests.Session.request = _internal_auth_patched_request
 
 warnings.filterwarnings("ignore")
 
@@ -1415,6 +1405,10 @@ def mark_skipped(job_id, reason):
 #  WORDPRESS REST API
 # =============================================================================
 
+def _wp_internal_headers() -> dict:
+    return {"X-Internal-Auth": INTERNAL_BOT_KEY} if INTERNAL_BOT_KEY else {}
+
+
 def _wp_auth() -> tuple:
     return (WP_USER, WP_PASSWORD)
 
@@ -1440,6 +1434,8 @@ def wp_get_job_type_id(slug: str) -> int:
         resp = requests.get(
             taxonomy_url,
             auth=_wp_auth(),
+            allow_redirects=False,
+            headers=_wp_internal_headers(),
             params={"slug": slug, "per_page": 1},
             timeout=10,
         )
@@ -1499,7 +1495,9 @@ def wp_upload_logo(logo: str, company_name: str) -> int:
         resp = requests.post(
             WP_MEDIA_URL,
             auth=_wp_auth(),
+            allow_redirects=False,
             headers={
+                **_wp_internal_headers(),
                 "Content-Disposition": f'attachment; filename="{filename}"',
                 "Content-Type": mime,
             },
@@ -1535,6 +1533,8 @@ def wp_get_or_create_company(record: dict) -> int:
         search_resp = requests.get(
             WP_COMPANY_URL,
             auth=_wp_auth(),
+            allow_redirects=False,
+            headers=_wp_internal_headers(),
             params={"search": company_name, "per_page": 5},
             timeout=15,
         )
@@ -1569,6 +1569,8 @@ def wp_get_or_create_company(record: dict) -> int:
         resp = requests.post(
             WP_COMPANY_URL,
             auth=_wp_auth(),
+            allow_redirects=False,
+            headers=_wp_internal_headers(),
             json=payload,
             timeout=20,
         )
@@ -1655,6 +1657,8 @@ def wp_post_job(record: dict, company_id: int) -> tuple:
         resp = requests.post(
             WP_JOBS_URL,
             auth=_wp_auth(),
+            allow_redirects=False,
+            headers=_wp_internal_headers(),
             json=payload,
             timeout=30,
         )
