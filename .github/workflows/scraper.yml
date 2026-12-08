@@ -32,7 +32,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mimu-jobs-${{ github.run_number }}
-          path: processed_ids.csv
+          path: |
+            mimu_jobs.csv
+            processed_ids.csv
+            skipped_jobs.csv
           retention-days: 30
       - name: Commit results to repo
         run: |
